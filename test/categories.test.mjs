@@ -27,7 +27,7 @@ function fixtureDb() {
   return sqlite;
 }
 
-test('migration 0006 retags transactions + scheduled, deletes losers', () => {
+test('migration 0005 retags transactions + scheduled, deletes losers', () => {
   const db = fixtureDb();
   // User 1 has both sides of every pair (a typical imported shape).
   db.exec(`
@@ -63,7 +63,7 @@ test('migration 0006 retags transactions + scheduled, deletes losers', () => {
   const before = db.prepare(
     'SELECT COUNT(*) AS n, SUM(amount_cents) AS total FROM transactions').get();
 
-  db.exec(readFileSync(new URL('../migrations/0006_dedupe_categories.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../migrations/0005_dedupe_categories.sql', import.meta.url), 'utf8'));
 
   // No transaction lost or untagged; totals unchanged.
   const after = db.prepare(

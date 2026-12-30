@@ -2,8 +2,8 @@
 // Public landing/about page: prerendered static, zero JS.
 // Signed-in visitors are sent straight to /app server-side in
 // worker-entry.js (no render-then-redirect flicker); ?about=1
-// always shows this page. The whole site sits behind the site
-// lock; /app, /api and /mcp are also noindex + disallowed.
+// always shows this page. /app, /api and /mcp are noindex +
+// disallowed in robots.txt.
 export const prerender = true;
 const canonical = new URL('/', Astro.site || 'http://localhost:4321/').toString();
 const title = 'Expense FX Tracker: self-hosted expense tracker with scheduled bills, markdown and agent access';
@@ -94,7 +94,7 @@ const jsonLd = {
         your month — scoped to your account, revocable any time.</p></article>
       <article class="card"><h3>Private by design</h3>
         <p>Passwords, sessions and tokens are stored only as hashes in your
-        D1 database. One site-lock secret you set yourself, no trackers, no third-party requests.</p></article>
+        D1 database. No secret variables, no trackers, no third-party requests.</p></article>
     </div>
   </section>
   <section aria-labelledby="how">

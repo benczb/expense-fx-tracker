@@ -1,5 +1,4 @@
-// Prerendered /robots.txt. The whole site sits behind the site lock;
-// keep the app/API/MCP out of indexes regardless.
+// Prerendered /robots.txt. Keep the app/API/MCP out of indexes.
 export const prerender = true;
 export const GET = () => new Response([
   'User-agent: *',

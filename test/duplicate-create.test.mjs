@@ -13,7 +13,7 @@ import worker from '../src/worker.js';
 const sqlite = new DatabaseSync(':memory:');
 // Deliberately only the original schema: the client_request_id column
 // must be added lazily, exactly as on the live D1 before migration
-// 0005 is applied.
+// 0004 is applied.
 sqlite.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
 
 const DB = {

@@ -1,6 +1,6 @@
 // Static privacy checks against source files (build output is
-// verified separately; these run without a build). The whole site
-// sits behind the site lock; /app, /api, /mcp stay out of indexes.
+// verified separately; these run without a build).
+// /app, /api, /mcp stay out of indexes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -71,5 +71,4 @@ test('no client redirect flicker: server-side session redirect, ?about shows lan
   const entry = read('../src/worker-entry.js');
   assert.match(entry, /searchParams\.has\('about'\)/);
   assert.match(entry, /location: '\/app'/);
-  assert.match(entry, /siteLockGate/);
 });

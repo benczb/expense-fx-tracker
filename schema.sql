@@ -1,6 +1,6 @@
 -- Expense FX Tracker: full current schema for a FRESH D1 database.
--- Either apply this file once, OR apply migrations/0001..0006 in
--- order. Do not apply both (migration 0005 would duplicate a column).
+-- Either apply this file once, OR apply migrations/0001..0005 in
+-- order. Do not apply both (migration 0004 would duplicate a column).
 -- Apply with:  wrangler d1 execute expense-fx-tracker --remote --file=schema.sql
 -- Money is always integer cents; the sign lives in transactions.type.
 -- EVERY data row belongs to a user_id; the API scopes every query to the
@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   scheduled_due_date TEXT,
   -- sha256 of the source row for imported data; makes re-import a no-op.
   import_hash  TEXT,
-  -- One id per add-transaction form (migration 0005); with the unique
+  -- One id per add-transaction form (migration 0004); with the unique
   -- index below, a double-tap/retry returns the original row instead
   -- of posting a duplicate.
   client_request_id TEXT,
@@ -219,10 +219,3 @@ CREATE TABLE IF NOT EXISTS backup_log (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Site-lock brute-force guard (hashed IP, no raw IPs stored).
-CREATE TABLE IF NOT EXISTS lock_attempts (
-  ip_hash TEXT PRIMARY KEY,
-  failures INTEGER NOT NULL,
-  locked_until INTEGER NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL
-);

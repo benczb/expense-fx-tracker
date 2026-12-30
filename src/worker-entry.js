@@ -1,16 +1,24 @@
-// Deploy entrypoint: Astro fetch + scheduled() cron + site lock.
-// Everything sits behind the EXPENSE_LOCK_SECRET password gate
-// (src/lib/site-lock.js) except per-user API-token requests to
-// /api/* and /mcp, which authenticate downstream.
+// Deploy entrypoint: Astro fetch + scheduled() cron.
+// No site password and no Worker secrets: access control is the
+// tracker's own login (first account is admin, later sign-ups are
+// invite-only) plus per-user API tokens for /api/* and /mcp.
 import { handle } from '@astrojs/cloudflare/handler';
 import { scheduledHandler } from './lib/api.js';
-import { siteLockGate, handleUnlock, isLeakFile, UNLOCK_PATH } from './lib/site-lock.js';
 
 const NOINDEX = 'noindex, nofollow, noarchive';
 
-// Static files that must pass the lock gate first (they are in
-// runWorkerFirst in cloudflare.config.ts, so the Worker sees them
-// before the asset server does). Served from ASSETS once unlocked.
+// Files that must never be served: source maps hand devtools the
+// original source, and env/key/sql files are secrets or data dumps
+// if a build ever bundles one.
+const LEAK_FILE = /(?:\.map|\.sql|\.pem|\.key)$/i;
+const LEAK_PATH = /(?:^|\/)(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.git)(?:\/|$)/i;
+export function isLeakFile(pathname) {
+  return LEAK_FILE.test(pathname) || LEAK_PATH.test(pathname);
+}
+
+// Static files served through the Worker so their cache/robots
+// headers are set here (they are in runWorkerFirst in
+// cloudflare.config.ts).
 const PUBLIC_FILES = new Set([
   '/llms.txt', '/manifest.webmanifest', '/favicon.svg',
 ]);
@@ -21,7 +29,6 @@ async function servePublicFile(request, env, url) {
   if (url.pathname.startsWith('/_astro/')) {
     h.set('Cache-Control', 'public, max-age=31536000, immutable');
   } else if (url.pathname === '/llms.txt' || url.pathname === '/manifest.webmanifest') {
-    // Behind the site lock: never let a shared cache keep it.
     h.set('Cache-Control', 'private, no-store');
     h.set('X-Robots-Tag', NOINDEX);
   }
@@ -37,9 +44,6 @@ export default {
         headers: { 'X-Robots-Tag': NOINDEX, 'Cache-Control': 'no-store' },
       });
     }
-    if (url.pathname === UNLOCK_PATH) return handleUnlock(request, env);
-    const locked = await siteLockGate(request, env, url);
-    if (locked) return locked;
     if (url.pathname === '/favicon.ico') {
       const target = new URL(request.url);
       target.pathname = '/favicon.svg';

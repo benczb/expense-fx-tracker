@@ -1,1 +1,24 @@
-{"dependencies":{"@astrojs/cloudflare":"^15.0.0","astro":"^7.5.2"},"description":"Self-hosted multi-user expense tracker on Cloudflare Workers + D1: daily spending, shared household wallets, scheduled bills, markdown export/import, API + MCP agent access.","devDependencies":{"cf":"^1.1.0","wrangler":"^4.176.0"},"license":"MIT","name":"expense-fx-tracker","private":true,"scripts":{"build":"astro build","check":"node --check src/lib/amount-expression.js && node --check src/lib/site-lock.js && node --check src/lib/categories.js && node --check src/lib/api.js && node --check src/lib/auth.js && node --check src/lib/backup.js && node --check src/lib/markdown.js && node --check src/lib/mcp.js && node --check src/lib/openapi.js && node --check src/lib/recurrence.js && node --check src/lib/csv.js && node --check src/worker.js && node --check src/worker-entry.js && node --check scripts/import-csv.mjs && node --check scripts/import-scheduled.mjs","deploy":"npm run build && cf deploy --prebuilt","dev":"astro dev","preview":"astro preview","test":"node --test test/*.test.mjs"},"type":"module","version":"0.1.0"}
+{
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "astro": "^7.5.2"
+  },
+  "description": "Self-hosted multi-user expense tracker on Cloudflare Workers + D1: daily spending, shared household wallets, scheduled bills, markdown export/import, API + MCP agent access.",
+  "devDependencies": {
+    "cf": "^1.1.0",
+    "wrangler": "^4.176.0"
+  },
+  "license": "MIT",
+  "name": "expense-fx-tracker",
+  "private": true,
+  "scripts": {
+    "build": "astro build",
+    "check": "node --check src/lib/amount-expression.js && node --check src/lib/categories.js && node --check src/lib/api.js && node --check src/lib/auth.js && node --check src/lib/backup.js && node --check src/lib/markdown.js && node --check src/lib/mcp.js && node --check src/lib/openapi.js && node --check src/lib/recurrence.js && node --check src/lib/csv.js && node --check src/worker.js && node --check src/worker-entry.js && node --check scripts/import-csv.mjs && node --check scripts/import-scheduled.mjs",
+    "deploy": "npm run build && cf deploy --prebuilt",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "test": "node --test test/*.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

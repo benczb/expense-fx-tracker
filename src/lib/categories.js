@@ -3,7 +3,7 @@
 // Imports can bring near-duplicate category names (Food, Grocery,
 // Health, Housing, Family) on top of the seeded defaults (Food &
 // Drink, Groceries, Healthcare, Home, Family & Personal).
-// Migration 0006 merges each pair into the canonical name,
+// Migration 0005 merges each pair into the canonical name,
 // retagging every
 // transaction and scheduled item first. This alias map stops the
 // merged-away names coming back through category creation, markdown

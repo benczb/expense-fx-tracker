@@ -3,8 +3,7 @@
 > Self-hosted, multi-user expense tracker (Astro on Cloudflare Workers + D1).
 > Daily spend tracking, wallets (incl. shared household wallets), categories,
 > and scheduled/recurring income and expenses that post automatically.
-> This file sits behind the site lock password and contains no user
-> data. All financial data sits behind authentication and is scoped
+> This file contains no user data. All financial data sits behind authentication and is scoped
 > per user.
 
 ## For agents
@@ -22,8 +21,8 @@
 
 ## Authentication
 
-- Browser: site lock password first (unlock cookie), then session
-  cookie from POST /api/login or /api/signup (first account is admin;
+- Browser: session cookie from POST /api/login or /api/signup
+  (first account is admin;
   later sign-ups need an invite code).
 - Agents/scripts: per-user API token, created in the app under
   More > API tokens (shown once, stored hashed). Send it as:
@@ -42,5 +41,5 @@
 
 ## Pages
 
-- / — landing page (behind the site lock)
+- / — landing page
 - /app — the tracker app (sign-in required, noindex)

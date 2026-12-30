@@ -3,9 +3,8 @@
 // the daily Cron Trigger calls scheduledHandler() via the custom
 // worker entry (src/worker-entry.js). Backed by D1 (binding DB).
 //
-// Passwords, session tokens, invite codes and API tokens are all
-// stored hashed in D1 (see src/lib/auth.js). The only Worker secret
-// is EXPENSE_LOCK_SECRET, checked in src/lib/site-lock.js.
+// No Cloudflare secret variables: passwords, session tokens, invite
+// codes and API tokens are all stored hashed in D1 (see src/lib/auth.js).
 //
 // Auth: session cookie (browser, full write) OR per-user API token
 // (Authorization: Bearer st_..., scope read|write) for agents/scripts.
@@ -49,7 +48,7 @@ const json = (data, status = 200, extraHeaders = {}) =>
   });
 const bad = (msg, status = 400) => json({ error: msg }, status);
 
-// One canonical set (migration 0006 dedupes imported variants):
+// One canonical set (migration 0005 dedupes imported variants):
 // no near-duplicates (Food/Food & Drink,
 // Grocery/Groceries, Healthcare/Health, Home/Housing,
 // Family & Personal/Family). Aliases in categories.js map the
@@ -368,7 +367,7 @@ export async function listScheduled(db, userId) {
 // browser retry, or a resend after a lost response reuses the same id
 // and gets the original row back instead of a second copy. The unique
 // index is the real guard; the column is created lazily (like
-// lock_attempts) so this works even before migration 0005 is
+// recovery_codes) so this works even before migration 0004 is
 // applied remotely, and creates without an id never touch it.
 let clientRequestColumnReady = null;
 async function ensureClientRequestColumn(db) {

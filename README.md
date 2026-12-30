@@ -28,10 +28,9 @@ financial data lives in your own D1 database.
   private data. Share a household wallet as editor or viewer. The
   first account created becomes admin; everyone after that joins
   with a single-use invite code.
-- **Site lock**: the whole site sits behind one shared password
-  (`EXPENSE_LOCK_SECRET`, a Worker secret you set) in front of the
-  normal login. Fail-closed: until you set it, nothing is exposed.
-  3 wrong unlock passwords lock an IP out for 1 hour.
+- **No secret variables**: no Worker secrets to set up. Access is
+  the normal login (invite-only after the first account) plus
+  per-user API tokens.
 - **Agent friendly**: per-user API tokens (read or write scope,
   stored hashed, revocable), an OpenAPI description at
   `/api/openapi.json`, `/llms.txt`, and an MCP endpoint at `/mcp`
@@ -63,7 +62,7 @@ You need a Cloudflare account (the free plan is enough) and Node 22+.
 
    ```sh
    npx wrangler d1 execute expense-fx-tracker --remote --file=schema.sql
-   # or: apply migrations/0001_init.sql .. 0006_dedupe_categories.sql in order
+   # or: apply migrations/0001_init.sql .. 0005_dedupe_categories.sql in order
    ```
 
 3. **Configure**: in `cloudflare.config.ts`, paste your D1 database
@@ -78,13 +77,10 @@ You need a Cloudflare account (the free plan is enough) and Node 22+.
    SITE_URL=https://your-domain.example npm run deploy
    ```
 
-5. **Set the site-lock secret**: in the Cloudflare dashboard, open
-   the `expense-fx-tracker` Worker, add a secret named
-   `EXPENSE_LOCK_SECRET` with a long passphrase only you know.
-   Until this is set the site stays locked with setup instructions.
-6. **First sign-up**: open your site, unlock with the site password,
-   and create the first account immediately. It becomes admin.
-   Invite everyone else from inside the app.
+5. **First sign-up**: open your site and create the first account
+   immediately after deploying. It becomes admin, and sign-up is
+   invite-only from then on. Invite everyone else from inside the
+   app.
 
 ## Local development
 
@@ -123,8 +119,7 @@ npm run build   # production build into dist/
 
 ## Privacy and security notes
 
-- No secret values in this repo. The only Worker secret is
-  `EXPENSE_LOCK_SECRET`, set by you in Cloudflare.
+- No secret values in this repo, and no Worker secrets to set.
 - Passwords (PBKDF2), sessions, invite codes, recovery codes and API
   tokens are stored only as hashes in D1.
 - API/MCP responses are `private, no-store` + `noindex`; source
