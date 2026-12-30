@@ -1,0 +1,46 @@
+# Expense FX Tracker
+
+> Self-hosted, multi-user expense tracker (Astro on Cloudflare Workers + D1).
+> Daily spend tracking, wallets (incl. shared household wallets), categories,
+> and scheduled/recurring income and expenses that post automatically.
+> This file sits behind the site lock password and contains no user
+> data. All financial data sits behind authentication and is scoped
+> per user.
+
+## For agents
+
+- MCP endpoint: POST /mcp (JSON-RPC 2.0: initialize, tools/list, tools/call)
+  Tools: add_expense, list_transactions, monthly_summary, list_scheduled,
+  list_wallets.
+- REST API: /api/* — full description at GET /api/openapi.json
+- Markdown export: GET /api/export.md?month=YYYY-MM (or ?from=YYYY-MM-DD&to=YYYY-MM-DD)
+  Obsidian-friendly, YAML frontmatter + daily tables.
+  GET /api/transactions also returns markdown with header: Accept: text/markdown
+- Markdown import: POST /api/import/markdown {"markdown": "...", "wallet_id": 1}
+  Lines like: - 2026-01-15 Food & Drink 12.30 lunch
+  (+amount = income, unsigned/-amount = expense; deduped on re-import.)
+
+## Authentication
+
+- Browser: site lock password first (unlock cookie), then session
+  cookie from POST /api/login or /api/signup (first account is admin;
+  later sign-ups need an invite code).
+- Agents/scripts: per-user API token, created in the app under
+  More > API tokens (shown once, stored hashed). Send it as:
+    Authorization: Bearer st_...
+  Scope "read" = GET + read-only MCP tools. Scope "write" = mutations too.
+  A token acts as its user with identical data isolation and shared-wallet
+  roles; it cannot create/revoke tokens or invite codes (browser session only).
+
+## Conventions
+
+- Money is integer cents (amount_cents); the sign lives in type
+  (expense | income | transfer). Default currency SGD.
+- Dates are YYYY-MM-DD (Asia/Singapore). Months are YYYY-MM.
+- Errors are JSON: {"error": "message"} with a matching HTTP status.
+- Another user's rows behave as if they do not exist (404).
+
+## Pages
+
+- / — landing page (behind the site lock)
+- /app — the tracker app (sign-in required, noindex)

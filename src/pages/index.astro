@@ -1,0 +1,114 @@
+---
+// Public landing/about page: prerendered static, zero JS.
+// Signed-in visitors are sent straight to /app server-side in
+// worker-entry.js (no render-then-redirect flicker); ?about=1
+// always shows this page. The whole site sits behind the site
+// lock; /app, /api and /mcp are also noindex + disallowed.
+export const prerender = true;
+const canonical = new URL('/', Astro.site || 'http://localhost:4321/').toString();
+const title = 'Expense FX Tracker: self-hosted expense tracker with scheduled bills, markdown and agent access';
+const description =
+  'A private, multi-user expense tracker you host yourself on Cloudflare: ' +
+  'daily spend tracking, shared household wallets, recurring bills that post ' +
+  'themselves, Obsidian-friendly markdown export/import, and an API + MCP ' +
+  'endpoint so your AI agent can log expenses for you.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Expense FX Tracker',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Web',
+  description,
+  url: canonical,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c4a">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="canonical" href={canonical}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Expense FX Tracker">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={canonical}>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+<style>
+  :root{--green:#0e7c4a;--green2:#2fbf71;--ink:#17202a;--muted:#5b6575;--line:#e6eaf0;--bg:#f6f8f7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  header{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;padding:56px 20px 64px;text-align:center}
+  header h1{font-size:clamp(28px,6vw,44px);margin:0 0 12px;line-height:1.15}
+  header p{max-width:640px;margin:0 auto 26px;font-size:17px;opacity:.94}
+  .cta{display:inline-block;background:#fff;color:var(--green);font-weight:700;text-decoration:none;padding:14px 30px;border-radius:12px;font-size:17px}
+  main{max-width:880px;margin:0 auto;padding:36px 20px 20px}
+  section{margin-bottom:36px}
+  h2{font-size:22px;margin:0 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  code{background:#eef3f0;padding:1px 6px;border-radius:5px;font-size:.92em}
+  footer{max-width:880px;margin:0 auto;padding:10px 20px 44px;color:var(--muted);font-size:13px}
+  footer a{color:var(--green)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Your money, tracked by you.<br>Hosted by you.</h1>
+  <p>Expense FX Tracker is a private expense tracker for your household — daily
+  spending, shared wallets and recurring bills, running entirely on your own
+  Cloudflare account. No subscription, no ads, your data in your database.</p>
+  <a class="cta" href="/app">Open Expense FX Tracker</a>
+</header>
+<main>
+  <section aria-labelledby="features">
+    <h2 id="features">What it does</h2>
+    <div class="grid">
+      <article class="card"><h3>Daily spend tracking</h3>
+        <p>Mobile-first timeline grouped by day, one-tap quick add, categories,
+        wallets and a monthly overview with spending by category.</p></article>
+      <article class="card"><h3>Scheduled expenses</h3>
+        <p>Rent, subscriptions, salary — set them up once and they post
+        themselves on the due date, every day, week, month or year.</p></article>
+      <article class="card"><h3>Household accounts</h3>
+        <p>Each person signs up with their own password and private data.
+        Share a household wallet as editor or viewer when you want to.</p></article>
+      <article class="card"><h3>Markdown friendly</h3>
+        <p>Export any month as an Obsidian-ready markdown file, or paste
+        markdown lines like <code>- 2026-01-15 Food &amp; Drink 12.30 lunch</code>
+        to import spending from your notes.</p></article>
+      <article class="card"><h3>Agent friendly</h3>
+        <p>Per-user API tokens, an OpenAPI description, <code>/llms.txt</code>
+        and an MCP endpoint, so your AI agent can log an expense or summarise
+        your month — scoped to your account, revocable any time.</p></article>
+      <article class="card"><h3>Private by design</h3>
+        <p>Passwords, sessions and tokens are stored only as hashes in your
+        D1 database. One site-lock secret you set yourself, no trackers, no third-party requests.</p></article>
+    </div>
+  </section>
+  <section aria-labelledby="how">
+    <h2 id="how">How it runs</h2>
+    <p>One Astro app on Cloudflare Workers with a D1 database and a daily cron
+    trigger that posts due recurring items. The first account created becomes
+    admin; everyone after that joins with a single-use invite code.</p>
+  </section>
+</main>
+<footer>
+  <p><a href="/app">Sign in</a> · <a href="/llms.txt">For AI agents (llms.txt)</a> ·
+  <a href="/api/openapi.json">API (OpenAPI)</a></p>
+  <p>Self-hosted software. Your financial data lives in your own Cloudflare
+  account and is never indexed or shared.</p>
+</footer>
+</body>
+</html>

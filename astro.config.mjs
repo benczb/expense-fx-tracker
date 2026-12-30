@@ -1,0 +1,14 @@
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+
+// Expense FX Tracker: one Astro app on Cloudflare Workers.
+// Landing page and app shell are prerendered; only the API/MCP
+// routes run on the server. Set SITE_URL to your deployed origin
+// (used for canonical/OG URLs) before building.
+export default defineConfig({
+  site: process.env.SITE_URL || 'http://localhost:4321',
+  output: 'server',
+  session: false,
+  adapter: cloudflare({ imageService: 'passthrough' }),
+  build: { inlineStylesheets: 'auto' },
+});

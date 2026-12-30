@@ -1,0 +1,27 @@
+[
+  {
+    "amount": 1000.0,
+    "category": "Home",
+    "currency": "SGD",
+    "end_date": null,
+    "frequency": "monthly",
+    "interval": 1,
+    "name": "EXAMPLE Rent (fake)",
+    "note": "Fake example item. Replace with your own recurring items in data/scheduled.json",
+    "start_date": "2026-01-01",
+    "type": "expense",
+    "wallet": "Cash"
+  },
+  {
+    "amount": 3000.0,
+    "category": "Salary",
+    "currency": "SGD",
+    "end_date": null,
+    "frequency": "monthly",
+    "interval": 1,
+    "name": "EXAMPLE Salary (fake)",
+    "start_date": "2026-01-25",
+    "type": "income",
+    "wallet": "Cash"
+  }
+]
