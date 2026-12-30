@@ -22,7 +22,7 @@ financial data lives in your own D1 database.
   <img src="docs/demo.gif" alt="Recording: Expense FX Tracker, add an expense, expenses by category, charts" width="360">
 </p>
 
-<p align="center"><a href="docs/demo.mp4">Watch the recording (MP4)</a> ·
+<p align="center"><a href="https://demo.courseoss.com/expense/demo.mp4">Watch the recording (MP4)</a> ·
 all data shown is synthetic.</p>
 
 ## What it does
