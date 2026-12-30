@@ -242,7 +242,7 @@ export const prerender = true;
 import { renderMarkdownNote } from '../lib/markdown.js';
 import { evaluateAmountExpression, amountExpressionToCents, isAmountExpression } from '../lib/amount-expression.js';
 const $=s=>document.querySelector(s);
-const API_BASE=import.meta.env.BASE_URL; // '/' or '/expense/'
+const API_BASE=import.meta.env.BASE_URL.replace(/\/?$/,'/'); // '/' or '/expense/'
 const savedIncludeScheduled=localStorage.getItem('includeScheduled');
 const state={view:'home',search:'',period:'month',anchor:new Date().toLocaleDateString('en-CA'),catFilter:null,catTab:'expense',catSearch:'',includeScheduled:savedIncludeScheduled===null?true:savedIncludeScheduled==='1',showCat:false,month:new Date().toISOString().slice(0,7),wallets:[],categories:[],txType:'expense',txCategory:null,txCatsOpen:true,txSaving:false,txRequestId:null,txAttemptPrint:null,editingId:null,scType:'expense',scSaving:false,me:null,signupMode:false};
 const fmt=(cents,cur='SGD')=>new Intl.NumberFormat('en-SG',{style:'currency',currency:cur,...(cur==='VND'?{maximumFractionDigits:0}:{})}).format(cents/100);

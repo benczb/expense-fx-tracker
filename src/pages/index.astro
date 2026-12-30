@@ -8,8 +8,8 @@ export const prerender = true;
 const canonical = new URL('/', Astro.site || 'http://localhost:4321/').toString();
 // Base-aware links so Open/Sign-in work under a subpath (/expense)
 // even when the landing URL has no trailing slash.
-const base = import.meta.env.BASE_URL;
-const demo = process.env.DEMO_MODE === '1'; // view-only demo: footer links are plain text
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const demo = import.meta.env.DEMO_MODE === '1'; // view-only demo: footer links are plain text
 const title = 'Expense FX Tracker: self-hosted expense tracker with scheduled bills, markdown and agent access';
 const description =
   'A private, multi-user expense tracker you host yourself on Cloudflare: ' +

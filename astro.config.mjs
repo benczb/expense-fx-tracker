@@ -14,4 +14,5 @@ export default defineConfig({
   session: false,
   adapter: cloudflare({ imageService: 'passthrough' }),
   build: { inlineStylesheets: 'auto' },
+  vite: { define: { 'import.meta.env.DEMO_MODE': JSON.stringify(process.env.DEMO_MODE || '') } },
 });
