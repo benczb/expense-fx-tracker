@@ -31,6 +31,10 @@ import { OPENAPI } from './openapi.js';
 import { handleMcp } from './mcp.js';
 import { runBackup, dumpDatabase, backupStatus } from './backup.js';
 import { canonicalCategoryName } from './categories.js';
+import {
+  DEMO_USER, DEMO_CATEGORIES, DEMO_WALLETS, DEMO_SCHEDULED,
+  demoTransactionsInRange, demoMonthlyOverview,
+} from './demo-data.js';
 
 export { todayInSingapore };
 
@@ -444,7 +448,94 @@ export async function createTransaction(db, userId, b) {
   }
 }
 
+
+// View-only demo (DEMO_MODE=1): synthetic full-year data generated
+// in code, no login, and every mutation is rejected here before it
+// can touch a database. Sign-up/login/tokens/imports/backups are
+// all closed; MCP read tools answer from the synthetic set and
+// add_expense is refused.
+async function handleDemo(request, url) {
+  const path = url.pathname;
+  const method = request.method;
+  const readOnly = () => bad('This is a view-only demo with synthetic data. Nothing can be added or changed.', 403);
+  if (path === '/api/openapi.json' && method === 'GET') {
+    return json(OPENAPI, 200, { 'Cache-Control': 'public, max-age=3600' });
+  }
+  if (path === '/mcp') {
+    if (method !== 'POST') return bad('MCP endpoint: POST JSON-RPC here.', 405);
+    const payload = await request.json().catch(() => null);
+    const rpc = (result) => json({ jsonrpc: '2.0', id: payload?.id ?? null, result });
+    if (!payload || payload.jsonrpc !== '2.0') {
+      return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } }, 400);
+    }
+    if (payload.method === 'initialize') {
+      return rpc({ protocolVersion: '2024-11-05', capabilities: { tools: {} },
+        serverInfo: { name: 'expense-fx-tracker-demo', version: '1.0.0' } });
+    }
+    if (payload.method === 'ping') return rpc({});
+    if (payload.method === 'tools/list') {
+      return rpc({ tools: [
+        { name: 'list_transactions', description: 'List synthetic demo transactions (view-only).', inputSchema: { type: 'object', properties: { month: { type: 'string' }, limit: { type: 'integer' } } } },
+        { name: 'monthly_summary', description: 'Synthetic demo monthly summary (view-only).', inputSchema: { type: 'object', properties: { month: { type: 'string' } } } },
+        { name: 'list_scheduled', description: 'Synthetic demo scheduled items (view-only).', inputSchema: { type: 'object', properties: {} } },
+        { name: 'list_wallets', description: 'Synthetic demo wallets (view-only).', inputSchema: { type: 'object', properties: {} } },
+      ] });
+    }
+    if (payload.method === 'tools/call') {
+      const name = payload.params?.name;
+      const args = payload.params?.arguments || {};
+      const text = (o) => rpc({ content: [{ type: 'text', text: JSON.stringify(o) }] });
+      if (name === 'list_transactions') {
+        const month = /^\d{4}-\d{2}$/.test(args.month || '') ? args.month : '2026-12';
+        const limit = Math.min(1000, Math.max(1, Number(args.limit) || 100));
+        return text({ transactions: demoTransactionsInRange(`${month}-01`, `${month}-31`).slice(0, limit) });
+      }
+      if (name === 'monthly_summary') {
+        const month = /^\d{4}-\d{2}$/.test(args.month || '') ? args.month : '2026-12';
+        return text(demoMonthlyOverview(month));
+      }
+      if (name === 'list_scheduled') return text({ scheduled: DEMO_SCHEDULED });
+      if (name === 'list_wallets') return text({ wallets: DEMO_WALLETS });
+      // add_expense and anything else: refused, nothing is stored.
+      return rpc({ content: [{ type: 'text', text: 'View-only demo: adding or changing data is disabled.' }], isError: true });
+    }
+    return json({ jsonrpc: '2.0', id: payload.id ?? null,
+      error: { code: -32601, message: 'Method not found' } }, 404);
+  }
+  if (method !== 'GET') return readOnly();
+  if (path === '/api/me') return json(DEMO_USER);
+  if (path === '/api/bootstrap') return json({ wallets: DEMO_WALLETS, categories: DEMO_CATEGORIES });
+  if (path === '/api/transactions') {
+    const from = url.searchParams.get('from') || '2000-01-01';
+    const to = url.searchParams.get('to') || '2099-12-31';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return bad('from/to must be YYYY-MM-DD');
+    return json({ transactions: demoTransactionsInRange(from, to) });
+  }
+  if (path === '/api/scheduled') return json({ scheduled: DEMO_SCHEDULED });
+  if (path === '/api/overview') {
+    const month = url.searchParams.get('month') || '2026-12';
+    if (!/^\d{4}-\d{2}$/.test(month)) return bad('month must be YYYY-MM');
+    return json(demoMonthlyOverview(month));
+  }
+  if (path === '/api/export.md') {
+    const month = url.searchParams.get('month') || '2026-12';
+    if (!/^\d{4}-\d{2}$/.test(month)) return bad('month must be YYYY-MM');
+    const txs = demoTransactionsInRange(`${month}-01`, `${month}-31`)
+      .slice().sort((a, b) => a.date.localeCompare(b.date));
+    const md = renderMarkdownExport({ title: 'Expense FX Tracker demo (synthetic data)',
+      period: month, from: `${month}-01`, to: `${month}-31`, transactions: txs });
+    return new Response(md, { headers: { 'Content-Type': 'text/markdown; charset=utf-8',
+      'Content-Disposition': `attachment; filename="expense-fx-tracker-demo-${month}.md"`,
+      ...PRIVATE_HEADERS } });
+  }
+  if (path === '/api/tokens') return json({ tokens: [] });
+  if (path === '/api/recovery-code') return json({ has_code: false, created_at: null });
+  if (path === '/api/backup/status') return json({ configured: false, demo: true });
+  return bad('Not found', 404);
+}
+
 async function handleApi(request, env, url) {
+  if (env.DEMO_MODE === '1') return handleDemo(request, url);
   const db = env.DB;
   const path = url.pathname;
   const method = request.method;
@@ -990,6 +1081,7 @@ export async function handleApiRequest(request, env) {
  * Astro fetch handler. Posts due items for ALL users, idempotently.
  */
 export async function scheduledHandler(event, env, ctx) {
+  if (env.DEMO_MODE === '1') return; // view-only demo: never write
   ctx.waitUntil((async () => {
     const n = await postDueScheduled(env);
     console.log(`scheduled: posted ${n} transaction(s)`);

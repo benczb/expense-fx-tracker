@@ -70,5 +70,5 @@ test('no client redirect flicker: server-side session redirect, ?about shows lan
   assert.doesNotMatch(landing, /location\.replace/);
   const entry = read('../src/worker-entry.js');
   assert.match(entry, /searchParams\.has\('about'\)/);
-  assert.match(entry, /location: '\/app'/);
+  assert.match(entry, /location: `\$\{base\}\/app`/);
 });

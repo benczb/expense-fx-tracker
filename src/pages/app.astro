@@ -12,8 +12,8 @@ export const prerender = true;
 <meta name="theme-color" content="#0b0c0e">
 <title>Expense FX Tracker — app</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <style is:global>
   :root{--green:#18b26b;--green2:#1ed760;--ink:#f2f3f5;--muted:#9aa0aa;--line:#26282e;--bg:#0b0c0e;--card:#15161a;--card2:#1c1e24;--red:#f26d6d;--amber:#e8a13a;--blue:#4da3ff}
   *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -112,6 +112,29 @@ export const prerender = true;
   .sideacc .row span:last-child,.sideacc .row strong{margin-left:auto;text-align:right}
   dialog button{color:var(--ink)}
   .grid2 .card{margin-bottom:0}
+
+  /* Sleek floating pill bottom bar + grouped account menus */
+  .card{border-radius:22px}
+  aside button,.sideadd{border-radius:14px;padding:12px 14px}
+  aside button.on{background:#26282e;box-shadow:inset 0 0 0 1px #33363f}
+  .menu-group{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px 14px;margin-bottom:18px}
+  .menu-row{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;padding:16px 2px;font-size:16px;cursor:pointer}
+  .menu-row:last-child{border-bottom:0}
+  .menu-row .menu-ic{flex:0 0 26px;text-align:center;font-size:19px;color:var(--ink)}
+  .menu-row .chev{margin-left:auto;color:var(--muted);font-size:20px}
+  .menu-row.danger{color:var(--red)}
+  body.demo #fab,body.demo #add-top{display:none!important}
+  .demo-banner{background:#123524;color:var(--green2);border:1px solid #1e5c3a;border-radius:14px;padding:10px 14px;margin-bottom:16px;font-size:14px;font-weight:600}
+  .profile-head{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:18px}
+  .avatar{flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#3a3d46,#26282e);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff}
+  @media(max-width:900px){
+    .content{padding-bottom:190px}
+    nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid #33363f;border-radius:30px;background:rgba(28,30,36,.94);backdrop-filter:blur(14px);padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+    nav button{border-radius:24px;padding:8px 2px 7px;font-size:11px}
+    nav button .ic{font-size:20px;line-height:1.25}
+    nav button.on{background:#33363f;color:var(--green2)}
+    #fab{bottom:calc(92px + env(safe-area-inset-bottom))}
+  }
   @media(max-width:900px){#fab{right:calc(16px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px}.catpanel{left:0;width:min(92vw,380px)}.donutwrap{flex-direction:column}.addbtn{padding:10px 14px;font-size:13px}.filterbar{gap:8px}.bigcircle{margin:10px auto}}
 </style>
 </head>
@@ -171,9 +194,8 @@ export const prerender = true;
   <nav id="nav">
     <button data-view="home" class="on"><span class="ic">&#8962;</span>Home</button>
     <button data-view="timeline"><span class="ic">&#9776;</span>Transactions</button>
-    <button data-view="budgets"><span class="ic">&#128202;</span>Budgets</button>
-    <button data-view="scheduled"><span class="ic">&#8635;</span>Scheduled</button>
     <button data-view="wallets"><span class="ic">&#128179;</span>Accounts</button>
+    <button data-view="budgets"><span class="ic">&#128202;</span>Budgets</button>
     <button data-view="more"><span class="ic">&#8943;</span>More</button>
   </nav>
 </div>
@@ -253,9 +275,13 @@ async function api(path,opts={}){
 }
 function showLogin(){$('#app').classList.add('hidden');$('#login').classList.remove('hidden')}
 async function boot(){
-  try{state.me=await api('/api/me')}catch{return}
+  try{state.me=await api('api/me')}catch{return}
+  if(state.me&&state.me.demo){document.body.classList.add('demo');
+    const b=document.createElement('div');b.className='demo-banner';
+    b.textContent='View-only demo · synthetic data for a full year · nothing can be added or changed';
+    document.querySelector('.content').prepend(b);}
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
-  const boot=await api('/api/bootstrap');
+  const boot=await api('api/bootstrap');
   state.wallets=boot.wallets;state.categories=boot.categories;renderSidebar();render();
 }
 $('#li-toggle').onclick=()=>{
@@ -270,7 +296,7 @@ $('#li-toggle').onclick=()=>{
 $('#li-btn').onclick=async()=>{
   $('#li-err').textContent='';
   try{
-    const r=await fetch(state.signupMode?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch(state.signupMode?'api/signup':'api/login',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({email:$('#li-email').value,password:$('#li-pass').value,invite_code:$('#li-code').value})});
     const data=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(data.error||'Something went wrong');
@@ -279,7 +305,7 @@ $('#li-btn').onclick=async()=>{
 };
 $('#li-forgot').onclick=()=>$('#reset-wrap').classList.toggle('hidden');
 $('#rs-btn').onclick=async()=>{$('#rs-err').textContent='';
-  try{const r=await fetch('/api/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},
+  try{const r=await fetch('api/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({email:$('#li-email').value,code:$('#rs-code').value,password:$('#rs-pass').value})});
     const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Reset failed');
     $('#rs-err').style.color='var(--green2)';$('#rs-err').textContent='Password reset. Sign in with your new password, then generate a new recovery code in More.';
@@ -349,9 +375,9 @@ function shiftPeriod(d){const a=new Date(state.anchor+'T00:00:00');
 function applyCatFilter(txs){return state.catFilter?txs.filter(t=>state.catFilter.has(t.category_name||'Uncategorised')):txs}
 async function fetchPeriod(){
   const r=periodRange();
-  let {transactions}=await api('/api/transactions?from='+r.from+'&to='+r.to+'&limit=10000');
+  let {transactions}=await api('api/transactions?from='+r.from+'&to='+r.to+'&limit=10000');
   if(state.includeScheduled){
-    const {scheduled}=await api('/api/scheduled');const today=new Date().toLocaleDateString('en-CA');
+    const {scheduled}=await api('api/scheduled');const today=new Date().toLocaleDateString('en-CA');
     for(const sc of scheduled){if(!sc.active||!sc.next_due)continue;
       // project monthly occurrences in range after today
       let d=sc.next_due;let guard=0;
@@ -430,11 +456,11 @@ async function render(){
 
 async function renderHome(){
   const el=$('#view-home');
-  const [fp,boot]=await Promise.all([fetchPeriod(),api('/api/bootstrap')]);const o=fp.overview,tx={transactions:fp.transactions};
+  const [fp,boot]=await Promise.all([fetchPeriod(),api('api/bootstrap')]);const o=fp.overview,tx={transactions:fp.transactions};
   state.wallets=boot.wallets;renderSidebar();
   const totalNow=state.wallets.filter(w=>w.currency==='SGD').reduce((a,w)=>a+w.balance_cents,0),net=o.income_cents-o.expense_cents;
   let netAfter=0;if(fp.range.to<'2099-12-31'){const after=new Date(fp.range.to+'T00:00:00');after.setDate(after.getDate()+1);
-    const a=await api('/api/transactions?from='+after.toLocaleDateString('en-CA')+'&to=2099-12-31&limit=10000');
+    const a=await api('api/transactions?from='+after.toLocaleDateString('en-CA')+'&to=2099-12-31&limit=10000');
     netAfter=applyCatFilter(a.transactions).filter(t=>(t.currency||'SGD')==='SGD').reduce((x,t)=>x+(t.type==='income'?t.amount_cents:t.type==='expense'?-t.amount_cents:0),0)}
   const total=totalNow-netAfter+fp.projected_net;
   let html=filterBarHtml()+'<div class="grid2">';
@@ -493,7 +519,7 @@ async function renderTimeline(){
 
 async function renderOverview(){
   const el=$('#view-overview');
-  const o=await api('/api/overview?month='+state.month);
+  const o=await api('api/overview?month='+state.month);
   $('#subtitle').textContent=monthLabel(state.month);
   const max=Math.max(1,...o.by_category.map(c=>c.expense_cents));
   let html=monthNavHtml();
@@ -510,7 +536,7 @@ async function renderOverview(){
 
 async function renderScheduled(){
   const el=$('#view-scheduled');
-  const {scheduled}=await api('/api/scheduled');
+  const {scheduled}=await api('api/scheduled');
   $('#subtitle').textContent='Recurring income & expenses, posted automatically';
   // occurrences in selected month (monthly = same day-of-month)
   const occ={};let monthIn=0,monthOut=0;
@@ -541,13 +567,13 @@ async function renderScheduled(){
   html+='<button class="btn ghost" id="sc-run">Post anything due now</button><div class="muted" id="sc-run-msg" style="text-align:center;margin-top:8px"></div>';
   el.innerHTML=html;
   $('#sc-add').onclick=openSched;
-  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this scheduled item? Past postings stay.')){await api('/api/scheduled/'+b.dataset.del,{method:'DELETE'});render()}});
-  $('#sc-run').onclick=async()=>{const r=await api('/api/scheduled/run',{method:'POST'});$('#sc-run-msg').textContent='Posted '+r.posted+' item(s).';render()};
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this scheduled item? Past postings stay.')){await api('api/scheduled/'+b.dataset.del,{method:'DELETE'});render()}});
+  $('#sc-run').onclick=async()=>{const r=await api('api/scheduled/run',{method:'POST'});$('#sc-run-msg').textContent='Posted '+r.posted+' item(s).';render()};
 }
 
 async function renderWallets(){
   const el=$('#view-wallets');
-  const boot=await api('/api/bootstrap');state.wallets=boot.wallets;
+  const boot=await api('api/bootstrap');state.wallets=boot.wallets;
   $('#subtitle').textContent='Balances across all wallets';
   const total=state.wallets.reduce((s,w)=>s+w.balance_cents,0);
   let html='<div class="card"><div class="muted">Total balance (SGD wallets)</div><div class="big">'+fmt(total)+'</div></div>';
@@ -583,13 +609,13 @@ async function renderWallets(){
       +'<p class="muted">To share it with your household, add a member by email after creating it.</p></div>';
   el.innerHTML=html;
   $('#w-add').onclick=async()=>{
-    await api('/api/wallets',{method:'POST',body:JSON.stringify({name:$('#w-name').value,initial_balance_cents:amountExpressionToCents($('#w-bal').value||'0')||0})});
+    await api('api/wallets',{method:'POST',body:JSON.stringify({name:$('#w-name').value,initial_balance_cents:amountExpressionToCents($('#w-bal').value||'0')||0})});
     render();
   };
   el.querySelectorAll('[data-add-member]').forEach(b=>b.onclick=async()=>{
     const wid=b.dataset.addMember;
     try{
-      await api('/api/wallets/'+wid+'/members',{method:'POST',body:JSON.stringify({
+      await api('api/wallets/'+wid+'/members',{method:'POST',body:JSON.stringify({
         email:$('#member-email-'+wid).value,role:$('#member-role-'+wid).value})});
       render();
     }catch(e){$('#member-err-'+wid).textContent=e.message}
@@ -597,25 +623,33 @@ async function renderWallets(){
   el.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{
     const [wid,uid]=b.dataset.remove.split(':');
     if(confirm('Remove this member? They lose access immediately.')){
-      await api('/api/wallets/'+wid+'/members/'+uid,{method:'DELETE'});render();
+      await api('api/wallets/'+wid+'/members/'+uid,{method:'DELETE'});render();
     }
   });
   el.querySelectorAll('[data-leave]').forEach(b=>b.onclick=async()=>{
     const [wid,uid]=b.dataset.leave.split(':');
     if(confirm('Leave this shared wallet?')){
-      await api('/api/wallets/'+wid+'/members/'+uid,{method:'DELETE'});render();
+      await api('api/wallets/'+wid+'/members/'+uid,{method:'DELETE'});render();
     }
   });
   el.querySelectorAll('[data-role]').forEach(b=>b.onclick=async()=>{
     const [wid,uid,role]=b.dataset.role.split(':');
-    await api('/api/wallets/'+wid+'/members/'+uid,{method:'PUT',body:JSON.stringify({role})});
+    await api('api/wallets/'+wid+'/members/'+uid,{method:'PUT',body:JSON.stringify({role})});
     render();
   });
 }
 
 async function renderMore(){
   $('#subtitle').textContent='';
-  let html='<div class="card"><strong>Categories</strong>'
+  let html='<div class="profile-head"><div class="avatar">'+esc((state.me&&state.me.email?state.me.email[0]:'?').toUpperCase())+'</div><div><strong style="font-size:18px">'+esc(state.me?state.me.email:'')+'</strong><div class="muted">'+(state.me&&state.me.is_admin?'Admin account':'Household account')+'</div></div></div>'
+    +'<div class="menu-group">'
+    +'<button class="menu-row" data-go="wallets"><span class="menu-ic">&#128179;</span>Accounts<span class="chev">&rsaquo;</span></button>'
+    +'<button class="menu-row" data-go="scheduled"><span class="menu-ic">&#8635;</span>Scheduled<span class="chev">&rsaquo;</span></button>'
+    +'<button class="menu-row" data-scroll="more-categories"><span class="menu-ic">&#127991;</span>Categories<span class="chev">&rsaquo;</span></button>'
+    +'<button class="menu-row" data-scroll="more-markdown"><span class="menu-ic">&#8645;</span>Import and export<span class="chev">&rsaquo;</span></button>'
+    +'<button class="menu-row" data-scroll="more-tokens"><span class="menu-ic">&#128273;</span>API tokens<span class="chev">&rsaquo;</span></button>'
+    +'</div>'
+    +'<div class="card" id="more-categories"><strong>Categories</strong>'
     +state.categories.map(c=>'<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span style="display:flex;align-items:center;gap:10px">'+catDot(c.name,c.color,32)+esc(c.name)+'</span><span class="muted">'+esc(c.kind)+'</span></div>').join('')
     +'<label>New category</label><input id="c-name" placeholder="Name"><button class="btn" id="c-add">Add category</button></div>';
   if(state.me&&state.me.is_admin){
@@ -624,53 +658,55 @@ async function renderMore(){
       +'<div id="invite-new"></div><div id="invite-list" class="muted">Loading…</div>'
       +'<button class="btn" id="invite-create">Create invite code</button></div>';
   }
-  html+='<div class="card"><strong>Markdown</strong>'
+  html+='<div class="card" id="more-markdown"><strong>Markdown</strong>'
     +'<p class="muted">Export this month as an Obsidian-friendly markdown file, or paste markdown lines to import them (deduped, so pasting twice is safe).</p>'
-    +'<a class="btn" href="/api/export.md?month='+state.month+'" download>Export '+monthLabel(state.month)+' (.md)</a>'
+    +'<a class="btn" href="api/export.md?month='+state.month+'" download>Export '+monthLabel(state.month)+' (.md)</a>'
     +'<label>Import into wallet</label><select id="md-wallet">'+walletOptions()+'</select>'
     +'<label>Paste markdown</label><textarea id="md-text" rows="5" placeholder="- 2026-12-18 Food &amp; Drink 12.30 lunch\n- 2026-12-18 Transport 1.90 bus"></textarea>'
     +'<button class="btn" id="md-import">Import markdown</button>'
     +'<div class="muted" id="md-result" style="margin-top:8px"></div></div>';
-  html+='<div class="card"><strong>API tokens (for agents)</strong>'
-    +'<p class="muted">Give an AI agent or script access as you, without your password. Read tokens can only read; write tokens can add/edit. Shown once — copy it then. See <a href="/llms.txt">/llms.txt</a> and the MCP endpoint at /mcp.</p>'
+  html+='<div class="card" id="more-tokens"><strong>API tokens (for agents)</strong>'
+    +'<p class="muted">Give an AI agent or script access as you, without your password. Read tokens can only read; write tokens can add/edit. Shown once — copy it then. See <a href="llms.txt">llms.txt</a> and the MCP endpoint at mcp.</p>'
     +'<div id="token-new"></div><div id="token-list" class="muted">Loading…</div>'
     +'<label>Token name</label><input id="token-name" placeholder="e.g. Muse, home script">'
     +'<label>Scope</label><select id="token-scope"><option value="read">Read only</option><option value="write">Read + write</option></select>'
     +'<button class="btn" id="token-create">Create API token</button></div>';
   html+='<div class="card"><strong>Recovery code</strong><p class="muted">If you forget your password, this code resets it. Shown once — save it in your password manager. Generating a new one cancels the old.</p><div id="rec-new"></div><div id="rec-status" class="muted">Checking…</div><button class="btn" id="rec-create">Generate recovery code</button></div>';
-  html+='<div class="card"><strong>Backup</strong><p class="muted">Automatic daily backup to your private R2 storage (cron in cloudflare.config.ts) (daily kept 30 days, monthly 12 months, annual forever). Download a copy now:</p><div class="muted" id="backup-status" style="margin-bottom:10px">Checking last backup…</div><a class="btn" href="/api/backup/download" download>Download backup (JSON)</a>'
+  html+='<div class="card"><strong>Backup</strong><p class="muted">Automatic daily backup to your private R2 storage (cron in cloudflare.config.ts) (daily kept 30 days, monthly 12 months, annual forever). Download a copy now:</p><div class="muted" id="backup-status" style="margin-bottom:10px">Checking last backup…</div><a class="btn" href="api/backup/download" download>Download backup (JSON)</a>'
     +(state.me&&state.me.is_admin?'<button class="btn ghost" id="backup-run" style="color:var(--green)">Run backup now</button><div class="muted" id="backup-msg" style="margin-top:8px"></div>':'')+'</div>';
   if(state.me&&state.me.is_admin){
     html+='<div class="card"><strong>Users (admin)</strong><p class="muted">Generate a one-time recovery code for a user who forgot their password.</p><div id="admin-users" class="muted">Loading…</div><div id="admin-reset-new"></div></div>';
   }
-  html+='<div class="card"><strong>Account</strong><p class="muted">Signed in as '+esc(state.me?state.me.email:'')+(state.me&&state.me.is_admin?' (admin)':'')+'. Your personal wallets are private to you; shared wallets are visible to their members.</p>'
-    +'<button class="btn ghost" id="logout">Sign out</button></div>';
+  html+='<div class="menu-group"><button class="menu-row danger" id="logout"><span class="menu-ic">&#8617;</span>Sign out</button></div>'
+    +'<p class="muted" style="padding:0 6px">Your personal wallets are private to you; shared wallets are visible to their members.</p>';
   $('#view-more').innerHTML=html;
-  $('#c-add').onclick=async()=>{await api('/api/categories',{method:'POST',body:JSON.stringify({name:$('#c-name').value})});
-    const b=await api('/api/bootstrap');state.categories=b.categories;render()};
-  api('/api/recovery-code').then(r=>{$('#rec-status').textContent=r.has_code?'Recovery code set on '+String(r.created_at).slice(0,10)+'.':'No recovery code yet — generate one now.'}).catch(()=>{});
-  $('#rec-create').onclick=async()=>{const r=await api('/api/recovery-code',{method:'POST',body:'{}'});
+  document.querySelectorAll('#view-more [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  document.querySelectorAll('#view-more [data-scroll]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.scroll);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#c-add').onclick=async()=>{await api('api/categories',{method:'POST',body:JSON.stringify({name:$('#c-name').value})});
+    const b=await api('api/bootstrap');state.categories=b.categories;render()};
+  api('api/recovery-code').then(r=>{$('#rec-status').textContent=r.has_code?'Recovery code set on '+String(r.created_at).slice(0,10)+'.':'No recovery code yet — generate one now.'}).catch(()=>{});
+  $('#rec-create').onclick=async()=>{const r=await api('api/recovery-code',{method:'POST',body:'{}'});
     $('#rec-new').innerHTML='<p style="text-align:center"><span class="badge" style="font-size:18px;padding:8px 16px">'+esc(r.code)+'</span></p><p class="muted" style="text-align:center">Shown once — save it now.</p>';
     $('#rec-status').textContent='Recovery code set today.'};
-  api('/api/backup/status').then(r=>{const el=$('#backup-status');if(!el)return;
+  api('api/backup/status').then(r=>{const el=$('#backup-status');if(!el)return;
     el.textContent=r.last_good?('Last good backup: '+r.last_good.date+' · '+r.stats.transactions.toLocaleString()+' transactions. Blank or shrunken backups are rejected automatically.')
       :'No backup yet — first runs tonight 12:05am, or Run backup now.'}).catch(()=>{});
   const br=$('#backup-run');if(br)br.onclick=async()=>{$('#backup-msg').textContent='Backing up…';
-    try{const r=await api('/api/backup/run',{method:'POST',body:'{}'});$('#backup-msg').textContent=r.key?('Saved '+r.key+' ('+Math.round(r.bytes/1024)+' KB).'):'Backup skipped: '+(r.skipped||'unknown')}
+    try{const r=await api('api/backup/run',{method:'POST',body:'{}'});$('#backup-msg').textContent=r.key?('Saved '+r.key+' ('+Math.round(r.bytes/1024)+' KB).'):'Backup skipped: '+(r.skipped||'unknown')}
     catch(e){$('#backup-msg').textContent=e.message}};
   if(state.me&&state.me.is_admin){
-    api('/api/admin/users').then(({users})=>{
+    api('api/admin/users').then(({users})=>{
       $('#admin-users').innerHTML=users.map(u=>'<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>'+esc(u.email)+(u.is_admin?' (admin)':'')+'</span><button class="link" data-admin-reset="'+u.id+'">Reset code</button></div>').join('');
       $('#admin-users').querySelectorAll('[data-admin-reset]').forEach(b=>b.onclick=async()=>{
-        const r=await api('/api/admin/users/'+b.dataset.adminReset+'/recovery-code',{method:'POST',body:'{}'});
+        const r=await api('api/admin/users/'+b.dataset.adminReset+'/recovery-code',{method:'POST',body:'{}'});
         $('#admin-reset-new').innerHTML='<p class="muted">One-time code for '+esc(r.email)+' (shown once):</p><p style="text-align:center"><span class="badge" style="font-size:18px;padding:8px 16px">'+esc(r.code)+'</span></p>';});
     }).catch(()=>{$('#admin-users').textContent='Could not load users.'});
   }
-  $('#logout').onclick=async()=>{await api('/api/logout',{method:'POST'});showLogin()};
+  $('#logout').onclick=async()=>{await api('api/logout',{method:'POST'});showLogin()};
   $('#md-import').onclick=async()=>{
     const el=$('#md-result');el.textContent='Importing…';
     try{
-      const r=await api('/api/import/markdown',{method:'POST',body:JSON.stringify({
+      const r=await api('api/import/markdown',{method:'POST',body:JSON.stringify({
         markdown:$('#md-text').value,wallet_id:Number($('#md-wallet').value)})});
       el.textContent='Inserted '+r.inserted+', duplicates skipped '+r.duplicates
         +(r.skipped.length?', unparseable lines '+r.skipped.length+' ('+r.skipped.map(s=>s.reason).join('; ')+')':'')+'.';
@@ -678,7 +714,7 @@ async function renderMore(){
     }catch(e){el.textContent=e.message}
   };
   const loadTokens=async()=>{
-    const {tokens}=await api('/api/tokens');
+    const {tokens}=await api('api/tokens');
     const live=tokens.filter(t=>!t.revoked_at);
     $('#token-list').innerHTML=live.length
       ?live.map(t=>'<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><span>'+esc(t.name)+' · '+esc(t.scope)+' · '+esc(t.token_prefix)+'…</span>'
@@ -686,11 +722,11 @@ async function renderMore(){
       :'No API tokens yet.';
     $('#token-list').querySelectorAll('[data-revoke-token]').forEach(b=>b.onclick=async()=>{
       if(confirm('Revoke this token? Agents using it stop working immediately.')){
-        await api('/api/tokens/'+b.dataset.revokeToken,{method:'DELETE'});loadTokens()}});
+        await api('api/tokens/'+b.dataset.revokeToken,{method:'DELETE'});loadTokens()}});
   };
   loadTokens().catch(()=>{$('#token-list').textContent='Could not load tokens.'});
   $('#token-create').onclick=async()=>{
-    const t=await api('/api/tokens',{method:'POST',body:JSON.stringify({
+    const t=await api('api/tokens',{method:'POST',body:JSON.stringify({
       name:$('#token-name').value,scope:$('#token-scope').value})});
     $('#token-new').innerHTML='<p class="muted">Copy this '+esc(t.scope)+' token now — it is shown once:</p>'
       +'<p style="word-break:break-all"><span class="badge" style="font-size:13px;padding:8px 12px">'+esc(t.token)+'</span></p>';
@@ -699,17 +735,17 @@ async function renderMore(){
 
   if(state.me&&state.me.is_admin){
     const loadInvites=async()=>{
-      const {invites}=await api('/api/invites');
+      const {invites}=await api('api/invites');
       $('#invite-list').innerHTML=invites.length
         ?invites.map(i=>'<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><span>Invite #'+i.id+' · expires '+esc(String(i.expires_at).slice(0,10))+'</span>'
           +'<button data-revoke="'+i.id+'" style="border:0;background:none;color:var(--red);cursor:pointer;font-size:12px">revoke</button></div>').join('')
         :'No pending invites.';
       $('#invite-list').querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{
-        await api('/api/invites/'+b.dataset.revoke,{method:'DELETE'});loadInvites()});
+        await api('api/invites/'+b.dataset.revoke,{method:'DELETE'});loadInvites()});
     };
     loadInvites().catch(()=>{$('#invite-list').textContent='Could not load invites.'});
     $('#invite-create').onclick=async()=>{
-      const inv=await api('/api/invites',{method:'POST',body:'{}'});
+      const inv=await api('api/invites',{method:'POST',body:'{}'});
       $('#invite-new').innerHTML='<p style="text-align:center"><span class="badge" style="font-size:18px;padding:8px 16px">'+esc(inv.code)+'</span></p>'
         +'<p class="muted" style="text-align:center">Shown once — copy it now. Expires '+esc(String(inv.expires_at).slice(0,10))+'.</p>';
       loadInvites();
@@ -822,8 +858,8 @@ $('#tx-save').onclick=async()=>{
   const saveBtn=$('#tx-save');saveBtn.disabled=true;saveBtn.textContent='Saving…';
   $('#tx-delete').disabled=true;$('#tx-close').disabled=true;
   try{
-    if(state.editingId)await api('/api/transactions/'+state.editingId,{method:'PUT',body:JSON.stringify(body)});
-    else await api('/api/transactions',{method:'POST',body:JSON.stringify(body)});
+    if(state.editingId)await api('api/transactions/'+state.editingId,{method:'PUT',body:JSON.stringify(body)});
+    else await api('api/transactions',{method:'POST',body:JSON.stringify(body)});
     $('#tx-dialog').close();render();
   }catch(e){$('#tx-err').textContent=e.message}
   finally{
@@ -831,7 +867,7 @@ $('#tx-save').onclick=async()=>{
     $('#tx-delete').disabled=false;$('#tx-close').disabled=false;
   }
 };
-$('#tx-delete').onclick=async()=>{if(state.txSaving)return;if(confirm('Delete this transaction?')){await api('/api/transactions/'+state.editingId,{method:'DELETE'});$('#tx-dialog').close();render()}};
+$('#tx-delete').onclick=async()=>{if(state.txSaving)return;if(confirm('Delete this transaction?')){await api('api/transactions/'+state.editingId,{method:'DELETE'});$('#tx-dialog').close();render()}};
 
 // ---- Scheduled ----
 document.querySelectorAll('#sc-type button').forEach(b=>b.onclick=()=>{state.scType=b.dataset.type;
@@ -852,7 +888,7 @@ $('#sc-save').onclick=async()=>{
   state.scSaving=true;
   const saveBtn=$('#sc-save');saveBtn.disabled=true;saveBtn.textContent='Saving…';
   try{
-    await api('/api/scheduled',{method:'POST',body:JSON.stringify({name:$('#sc-name').value.trim(),type:state.scType,
+    await api('api/scheduled',{method:'POST',body:JSON.stringify({name:$('#sc-name').value.trim(),type:state.scType,
       amount_cents:cents,category_id:Number($('#sc-category').value),wallet_id:Number($('#sc-wallet').value),
       frequency:$('#sc-frequency').value,interval_count:Number($('#sc-interval').value||1),
       start_date:$('#sc-start').value,end_date:$('#sc-end').value||null,currency:$('#sc-currency').value})});

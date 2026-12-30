@@ -11,6 +11,20 @@ financial data lives in your own D1 database.
 ![Stack](https://img.shields.io/badge/Astro-Cloudflare%20Workers-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+**Live view-only demo:** [demo.courseoss.com/expense](https://demo.courseoss.com/expense)
+(no login, synthetic data for a full year, nothing can be added or changed)
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="Expense FX Tracker homepage with synthetic data" width="360">
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Recording: Expense FX Tracker, add an expense, expenses by category, charts" width="360">
+</p>
+
+<p align="center"><a href="docs/demo.mp4">Watch the recording (MP4)</a> ·
+all data shown is synthetic.</p>
+
 ## What it does
 
 - **Daily spend tracking**: mobile-first timeline grouped by day,
@@ -81,6 +95,30 @@ You need a Cloudflare account (the free plan is enough) and Node 22+.
    immediately after deploying. It becomes admin, and sign-up is
    invite-only from then on. Invite everyone else from inside the
    app.
+
+### Subpath hosting (e.g. example.com/expense)
+
+Build and deploy with the same `BASE_PATH` so asset URLs and the
+Worker routing agree, then point a Workers route for that
+hostname/path at the Worker:
+
+```sh
+BASE_PATH=/expense SITE_URL=https://example.com/expense \
+  WORKER_NAME=demo D1_DATABASE_ID=<your-d1-id> npm run deploy
+# then add a Workers route: example.com/expense* -> demo
+```
+
+The host root redirects to the tracker root. A live example runs
+at [demo.courseoss.com/expense](https://demo.courseoss.com/expense).
+
+### View-only demo mode
+
+Deploy with `DEMO_MODE=1` for a public demo: visitors land on the
+dashboard with no login, see synthetic data for a full year
+(generated in code, `src/lib/demo-data.js`), and every write is
+rejected server-side with 403: no sign-up, login, adding, editing,
+imports, tokens, backups or MCP `add_expense`. The cron also
+writes nothing in demo mode.
 
 ## Local development
 

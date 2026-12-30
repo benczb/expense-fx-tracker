@@ -2,12 +2,12 @@
   "name": "Expense FX Tracker",
   "short_name": "Expenses",
   "description": "Self-hosted household expense tracker",
-  "start_url": "/app",
-  "scope": "/",
+  "start_url": "app",
+  "scope": ".",
   "display": "standalone",
   "background_color": "#f6f8f7",
   "theme_color": "#0e7c4a",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

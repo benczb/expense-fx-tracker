@@ -13,7 +13,7 @@
   "private": true,
   "scripts": {
     "build": "astro build",
-    "check": "node --check src/lib/amount-expression.js && node --check src/lib/categories.js && node --check src/lib/api.js && node --check src/lib/auth.js && node --check src/lib/backup.js && node --check src/lib/markdown.js && node --check src/lib/mcp.js && node --check src/lib/openapi.js && node --check src/lib/recurrence.js && node --check src/lib/csv.js && node --check src/worker.js && node --check src/worker-entry.js && node --check scripts/import-csv.mjs && node --check scripts/import-scheduled.mjs",
+    "check": "node --check src/lib/amount-expression.js && node --check src/lib/base-path.js && node --check src/lib/categories.js && node --check src/lib/demo-data.js && node --check src/lib/api.js && node --check src/lib/auth.js && node --check src/lib/backup.js && node --check src/lib/markdown.js && node --check src/lib/mcp.js && node --check src/lib/openapi.js && node --check src/lib/recurrence.js && node --check src/lib/csv.js && node --check src/worker.js && node --check src/worker-entry.js && node --check scripts/import-csv.mjs && node --check scripts/import-scheduled.mjs",
     "deploy": "npm run build && cf deploy --prebuilt",
     "dev": "astro dev",
     "preview": "astro preview",
