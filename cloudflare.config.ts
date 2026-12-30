@@ -13,7 +13,8 @@
 //      that hostname/path instead and set BASE_PATH (below).
 //
 // Deploy-time environment overrides (nothing personal is committed):
-//   WORKER_NAME, D1_NAME, D1_DATABASE_ID, R2_BUCKET, BASE_PATH, DEMO_MODE
+//   WORKER_NAME, D1_NAME, D1_DATABASE_ID, R2_BUCKET, BASE_PATH, DEMO_MODE,
+//   GA_MEASUREMENT_ID (optional Google Analytics, consent-denied default)
 //   e.g. BASE_PATH=/expense SITE_URL=https://example.com/expense \
 //        WORKER_NAME=demo npm run deploy
 import { bindings, defineConfig, triggers } from 'cf/config';
@@ -44,6 +45,7 @@ export default defineConfig({
       // "1" = view-only demo: synthetic full-year data, no login,
       // every write rejected. Leave unset for a real tracker.
       DEMO_MODE: bindings.text(process.env.DEMO_MODE || ''),
+      GA_MEASUREMENT_ID: bindings.text(process.env.GA_MEASUREMENT_ID || ''),
     },
     assets: {
       // API/MCP and the app shell hit the Worker first so auth

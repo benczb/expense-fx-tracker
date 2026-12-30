@@ -50,15 +50,57 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
 };
 
-function withSecurityHeaders(res) {
+function withSecurityHeaders(res, gaNonce) {
   const h = new Headers(res.headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
+  if (gaNonce) {
+    h.set('Content-Security-Policy',
+      `default-src 'self'; script-src 'self' 'nonce-${gaNonce}' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
+  }
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+// Optional Google Analytics, only when the GA_MEASUREMENT_ID binding
+// is set at deploy time (never committed). Consent Mode v2 starts
+// denied; the banner stores cookie_consent on the root domain for
+// 12 months, matching the owner's other sites.
+export function gaSnippet(id, nonce) {
+  return `<script nonce="${nonce}">`
+    + `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}`
+    + `gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});`
+    + `var cc=(document.cookie.match(/(?:^|; )cookie_consent=([^;]*)/)||[])[1];`
+    + `if(cc==='accepted')gtag('consent','update',{analytics_storage:'granted'});`
+    + `gtag('js',new Date());gtag('config','${id}');`
+    + `if(!cc){document.addEventListener('DOMContentLoaded',function(){`
+    + `var b=document.createElement('div');b.id='cookie-banner';`
+    + `b.style.cssText='position:fixed;left:12px;right:12px;bottom:96px;z-index:9999;background:#1c1e24;color:#e8eaed;border:1px solid #34373f;border-radius:16px;padding:14px 16px;font:14px system-ui;display:flex;gap:10px;align-items:center;flex-wrap:wrap';`
+    + `b.innerHTML='<span style="flex:1;min-width:180px">We use cookies for analytics.</span>';`
+    + `function btn(t,v){var x=document.createElement('button');x.textContent=t;x.style.cssText='border:0;border-radius:999px;padding:8px 16px;font:600 14px system-ui;cursor:pointer;'+(v==='accepted'?'background:#2fbf71;color:#06281a':'background:#34373f;color:#e8eaed');`
+    + `x.onclick=function(){var h=location.hostname.split('.');var d=h.length>2?'; Domain=.'+h.slice(-2).join('.'):'';`
+    + `document.cookie='cookie_consent='+v+'; Path=/; Max-Age=31536000; SameSite=Lax'+d;`
+    + `if(v==='accepted')gtag('consent','update',{analytics_storage:'granted'});b.remove()};return x}`
+    + `b.appendChild(btn('Reject','rejected'));b.appendChild(btn('Accept','accepted'));document.body.appendChild(b)})}`
+    + `</script>`
+    + `<script nonce="${nonce}" async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>`;
+}
+
+async function withAnalytics(res, env) {
+  const id = env.GA_MEASUREMENT_ID || '';
+  if (!/^G-[A-Z0-9]+$/.test(id)) return withSecurityHeaders(res);
+  if (!(res.headers.get('content-type') || '').includes('text/html')) {
+    return withSecurityHeaders(res);
+  }
+  const nonce = crypto.randomUUID().replace(/-/g, '');
+  const html = (await res.text()).replace('</head>', `${gaSnippet(id, nonce)}</head>`);
+  const h = new Headers(res.headers);
+  h.delete('content-length');
+  return withSecurityHeaders(
+    new Response(html, { status: res.status, statusText: res.statusText, headers: h }), nonce);
 }
 
 export default {
   async fetch(request, env, ctx) {
-    return withSecurityHeaders(await route(request, env, ctx));
+    return withAnalytics(await route(request, env, ctx), env);
   },
   scheduled: scheduledHandler,
 };
