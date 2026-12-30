@@ -39,7 +39,7 @@ test('frontend uses relative API paths and links (base-safe)', () => {
   assert.match(app, /api\('api\/me'\)/);
   const landing = read('../src/pages/index.astro');
   assert.doesNotMatch(landing, /href="\//);
-  assert.match(landing, /href="app"/);
+  assert.match(landing, /href=\{base \+ 'app'\}/);
   const manifest = read('../public/manifest.webmanifest');
   assert.match(manifest, /"start_url": "app"/);
 });

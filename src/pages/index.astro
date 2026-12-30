@@ -6,6 +6,10 @@
 // disallowed in robots.txt.
 export const prerender = true;
 const canonical = new URL('/', Astro.site || 'http://localhost:4321/').toString();
+// Base-aware links so Open/Sign-in work under a subpath (/expense)
+// even when the landing URL has no trailing slash.
+const base = import.meta.env.BASE_URL;
+const demo = process.env.DEMO_MODE === '1'; // view-only demo: footer links are plain text
 const title = 'Expense FX Tracker: self-hosted expense tracker with scheduled bills, markdown and agent access';
 const description =
   'A private, multi-user expense tracker you host yourself on Cloudflare: ' +
@@ -69,7 +73,7 @@ const jsonLd = {
   <p>Expense FX Tracker is a private expense tracker for your household — daily
   spending, shared wallets and recurring bills, running entirely on your own
   Cloudflare account. No subscription, no ads, your data in your database.</p>
-  <a class="cta" href="app">Open Expense FX Tracker</a>
+  <a class="cta" href={base + 'app'}>Open Expense FX Tracker</a>
 </header>
 <main>
   <section aria-labelledby="features">
@@ -105,8 +109,10 @@ const jsonLd = {
   </section>
 </main>
 <footer>
-  <p><a href="app">Sign in</a> · <a href="llms.txt">For AI agents (llms.txt)</a> ·
-  <a href="api/openapi.json">API (OpenAPI)</a></p>
+  {demo
+    ? <p>Sign in · For AI agents (llms.txt) · API (OpenAPI)</p>
+    : <p><a href={base + 'app'}>Sign in</a> · <a href={base + 'llms.txt'}>For AI agents (llms.txt)</a> ·
+      <a href={base + 'api/openapi.json'}>API (OpenAPI)</a></p>}
   <p>Self-hosted software. Your financial data lives in your own Cloudflare
   account and is never indexed or shared.</p>
 </footer>
