@@ -445,6 +445,7 @@ function bindMonthNav(el){el.querySelectorAll('[data-m]').forEach(b=>b.onclick=(
 async function render(){
   const titles={home:'Home',timeline:'Transactions',overview:'Overview',budgets:'Budgets',scheduled:'Scheduled',wallets:'Accounts',more:'More'};
   $('#title').textContent=titles[state.view];
+  const fab=$('#fab');if(fab){const more=state.view==='more';fab.textContent=more?'\u2191':'+';fab.setAttribute('aria-label',more?'Back to top':'Add transaction')}
   for(const v of Object.keys(titles))$('#view-'+v).classList.toggle('hidden',v!==state.view);
   if(state.view==='home')return renderHome();
   if(state.view==='timeline')return renderTimeline();
@@ -838,7 +839,7 @@ function openTx(existing){
   // amount, selected, ready to retype.
   if(existing&&!viewOnly)setTimeout(focusAmount,50);
 }
-$('#fab').onclick=()=>openTx(null);
+$('#fab').onclick=()=>{if(state.view==='more'){window.scrollTo({top:0,behavior:'smooth'})}else openTx(null)};
 $('#tx-close').onclick=()=>{if(!state.txSaving)$('#tx-dialog').close()};
 $('#tx-save').onclick=async()=>{
   // Guard the whole save: the button used to stay live with no
