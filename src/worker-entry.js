@@ -94,6 +94,7 @@ async function withAnalytics(res, env) {
   const html = (await res.text()).replace('</head>', `${gaSnippet(id, nonce)}</head>`);
   const h = new Headers(res.headers);
   h.delete('content-length');
+  h.set('cache-control', 'private, no-store');
   return withSecurityHeaders(
     new Response(html, { status: res.status, statusText: res.statusText, headers: h }), nonce);
 }
